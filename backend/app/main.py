@@ -1,7 +1,5 @@
 from fastapi import Depends, FastAPI
-from fastapi.middleware.cors import (
-    CORSMiddleware,
-)
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -40,9 +38,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=(
-        settings.allowed_frontend_urls
-    ),
+    allow_origins=settings.allowed_frontend_urls,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -51,9 +47,7 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(admin_quizzes_router)
 app.include_router(admin_questions_router)
-app.include_router(
-    admin_publishing_router
-)
+app.include_router(admin_publishing_router)
 app.include_router(admin_results_router)
 app.include_router(public_quizzes_router)
 app.include_router(student_attempts_router)
@@ -84,9 +78,7 @@ def health_check():
             f"{settings.app_name} API"
         ),
         "version": app.version,
-        "environment": (
-            settings.environment
-        ),
+        "environment": settings.environment,
     }
 
 
@@ -108,7 +100,5 @@ def database_health_check(
     return {
         "status": "healthy",
         "database": database_name,
-        "postgres_version": (
-            postgres_version
-        ),
+        "postgres_version": postgres_version,
     }
