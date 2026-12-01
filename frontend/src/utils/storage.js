@@ -1,0 +1,1 @@
+export const save=(k,v)=>sessionStorage.setItem(k,JSON.stringify(v)); export const read=k=>{try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}}; export const clearStudent=()=>{sessionStorage.removeItem("selectedQuiz");sessionStorage.removeItem("activeAttempt")};
