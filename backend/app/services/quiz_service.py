@@ -31,7 +31,7 @@ def create_quiz(
     quiz = Quiz(
         title=quiz_data.title.strip(),
         description=normalize_optional_text(
-            quiz_data.description
+            quiz_data.description,
         ),
         grade=quiz_data.grade,
         duration_minutes=quiz_data.duration_minutes,
@@ -61,24 +61,30 @@ def list_quizzes(
 
     if quiz_status is not None:
         filters.append(
-            Quiz.status == quiz_status
+            Quiz.status == quiz_status,
         )
 
     if grade is not None:
         filters.append(
-            Quiz.grade == grade
+            Quiz.grade == grade,
         )
 
     total = database.scalar(
-        select(func.count(Quiz.id)).where(*filters)
+        select(func.count(Quiz.id)).where(
+            *filters,
+        )
     ) or 0
 
     quizzes = list(
         database.scalars(
             select(Quiz)
             .where(*filters)
-            .order_by(Quiz.created_at.desc())
-            .offset((page - 1) * page_size)
+            .order_by(
+                Quiz.created_at.desc(),
+            )
+            .offset(
+                (page - 1) * page_size,
+            )
             .limit(page_size)
         ).all()
     )
@@ -116,7 +122,8 @@ def update_quiz(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=(
-                "Hanya kuis berstatus DRAFT yang dapat diubah."
+                "Hanya kuis berstatus DRAFT "
+                "yang dapat diubah."
             ),
         )
 
@@ -125,19 +132,25 @@ def update_quiz(
     )
 
     if "title" in update_data:
-        update_data["title"] = update_data[
-            "title"
-        ].strip()
+        update_data["title"] = (
+            update_data["title"].strip()
+        )
 
     if "description" in update_data:
         update_data["description"] = (
             normalize_optional_text(
-                update_data["description"]
+                update_data["description"],
             )
         )
 
-    for field_name, value in update_data.items():
-        setattr(quiz, field_name, value)
+    for field_name, value in (
+        update_data.items()
+    ):
+        setattr(
+            quiz,
+            field_name,
+            value,
+        )
 
     database.commit()
     database.refresh(quiz)
@@ -149,13 +162,29 @@ def delete_quiz(
     database: Session,
     quiz: Quiz,
 ) -> None:
-    if quiz.status != QuizStatus.DRAFT:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                "Hanya kuis berstatus DRAFT yang dapat dihapus."
-            ),
-        )
+    """
+    Delete a quiz regardless of its status.
+
+    Related questions, attempts, answers,
+    and selections are deleted through
+    configured cascade relationships and
+    foreign-key cascade rules.
+    """
 
     database.delete(quiz)
-    database.commit()
+
+    try:
+        database.commit()
+    except Exception:
+        database.rollback()
+
+        raise HTTPException(
+            status_code=(
+                status.HTTP_409_CONFLICT
+            ),
+            detail=(
+                "Kuis tidak dapat dihapus "
+                "karena masih memiliki data "
+                "terkait yang dilindungi."
+            ),
+        )
