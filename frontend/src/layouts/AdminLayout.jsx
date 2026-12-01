@@ -52,7 +52,11 @@ function AdminLayout() {
       "adminUser",
     );
 
-    navigate("/admin/login", {
+    /*
+     * After logout, return to the
+     * public student homepage.
+     */
+    navigate("/", {
       replace: true,
     });
   }
@@ -110,7 +114,7 @@ function AdminLayout() {
             <button
               type="button"
               onClick={handleLogout}
-              aria-label="Keluar dari Admin"
+              aria-label="Keluar dan kembali ke halaman utama"
               title="Keluar"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-red-600 transition hover:bg-red-50"
             >
