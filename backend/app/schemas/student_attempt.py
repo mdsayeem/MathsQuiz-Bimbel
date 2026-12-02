@@ -10,15 +10,8 @@ from app.models.quiz_attempt import AttemptStatus
 
 
 class StartAttemptRequest(BaseModel):
-    student_name: str = Field(
-        min_length=2,
-        max_length=100,
-    )
-
-    student_grade: int = Field(
-        ge=1,
-        le=6,
-    )
+    student_name: str = Field(min_length=2, max_length=100)
+    student_grade: int = Field(ge=1, le=6)
 
 
 class StartAttemptResponse(BaseModel):
@@ -36,7 +29,9 @@ class StartAttemptResponse(BaseModel):
 
 class StudentOptionResponse(BaseModel):
     id: uuid.UUID
-    option_text: str
+    option_text: str | None
+    image_url: str | None
+    image_alt_text: str | None
     display_order: int
 
 
@@ -54,12 +49,10 @@ class StudentQuestionResponse(BaseModel):
     image_url: str | None
     image_alt_text: str | None
     is_required: bool
-
     answer_options: list[StudentOptionResponse]
     matching_left_items: list[MatchingItemResponse]
     matching_right_items: list[MatchingItemResponse]
     ordering_items: list[str]
-
     selected_option_ids: list[uuid.UUID]
     numeric_answer: Decimal | None
     text_answer: str | None
@@ -82,31 +75,13 @@ class AttemptResponse(BaseModel):
 class SaveAnswerRequest(BaseModel):
     selected_option_ids: list[uuid.UUID] | None = None
     numeric_answer: Decimal | None = None
-
-    text_answer: str | None = Field(
-        default=None,
-        max_length=1000,
-    )
-
+    text_answer: str | None = Field(default=None, max_length=1000)
     structured_answer: Any | None = None
 
     @model_validator(mode="after")
-    def ensure_one_answer_format(self):
-        supplied = sum(
-            value is not None
-            for value in [
-                self.selected_option_ids,
-                self.numeric_answer,
-                self.text_answer,
-                self.structured_answer,
-            ]
-        )
-
-        if supplied != 1:
-            raise ValueError(
-                "Berikan tepat satu jenis jawaban."
-            )
-
+    def one_format(self):
+        if sum(x is not None for x in [self.selected_option_ids, self.numeric_answer, self.text_answer, self.structured_answer]) != 1:
+            raise ValueError("Berikan tepat satu jenis jawaban.")
         return self
 
 

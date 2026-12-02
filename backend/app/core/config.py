@@ -7,20 +7,30 @@ from pydantic_settings import (
 
 
 class Settings(BaseSettings):
-    app_name: str = "MathQuest Indonesia"
-    environment: str = "development"
+    app_name: str = (
+        "MathQuest Indonesia"
+    )
+
+    environment: str = (
+        "development"
+    )
+
     debug: bool = True
 
     database_url: str
 
     jwt_secret_key: str
+
     jwt_algorithm: str = "HS256"
+
     access_token_expire_minutes: int = 60
 
     frontend_urls: str = (
         "http://localhost:5173,"
         "http://127.0.0.1:5173"
     )
+
+    cloudinary_url: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -35,7 +45,9 @@ class Settings(BaseSettings):
     ) -> list[str]:
         return [
             url.strip().rstrip("/")
-            for url in self.frontend_urls.split(",")
+            for url in (
+                self.frontend_urls.split(",")
+            )
             if url.strip()
         ]
 
