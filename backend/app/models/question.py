@@ -29,20 +29,17 @@ class Question(Base):
     __table_args__ = (
         CheckConstraint("marks >= 1 AND marks <= 100", name="ck_questions_marks_1_to_100"),
         CheckConstraint("display_order >= 1", name="ck_questions_display_order_positive"),
+        CheckConstraint("time_limit_seconds IS NULL OR (time_limit_seconds >= 10 AND time_limit_seconds <= 3600)", name="ck_questions_time_limit_10_to_3600"),
         UniqueConstraint("quiz_id", "display_order", name="uq_questions_quiz_display_order"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     quiz_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quizzes.id", ondelete="CASCADE"), nullable=False, index=True)
-    question_type: Mapped[QuestionType] = mapped_column(
-        Enum(QuestionType, name="question_type", native_enum=False),
-        default=QuestionType.SINGLE_CHOICE,
-        nullable=False,
-        index=True,
-    )
+    question_type: Mapped[QuestionType] = mapped_column(Enum(QuestionType, name="question_type", native_enum=False), default=QuestionType.SINGLE_CHOICE, nullable=False, index=True)
     question_text: Mapped[str] = mapped_column(Text, nullable=False)
     marks: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     display_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    time_limit_seconds: Mapped[int | None] = mapped_column(Integer, nullable=True)
     explanation: Mapped[str | None] = mapped_column(Text, nullable=True)
     image_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     image_alt_text: Mapped[str | None] = mapped_column(String(500), nullable=True)

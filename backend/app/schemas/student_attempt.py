@@ -6,6 +6,7 @@ from typing import Any
 from pydantic import BaseModel, Field, model_validator
 
 from app.models.question import QuestionType
+from app.models.quiz import TimerMode
 from app.models.quiz_attempt import AttemptStatus
 
 
@@ -21,8 +22,13 @@ class StartAttemptResponse(BaseModel):
     quiz_title: str
     grade: int
     duration_minutes: int
+    timer_mode: TimerMode
+    total_questions: int
+    current_question_order: int
     started_at: datetime
     expires_at: datetime
+    question_started_at: datetime | None
+    question_expires_at: datetime | None
     server_time: datetime
     status: AttemptStatus
 
@@ -46,6 +52,7 @@ class StudentQuestionResponse(BaseModel):
     question_text: str
     marks: int
     display_order: int
+    time_limit_seconds: int | None
     image_url: str | None
     image_alt_text: str | None
     is_required: bool
@@ -65,8 +72,13 @@ class AttemptResponse(BaseModel):
     quiz_title: str
     student_name: str
     student_grade: int
+    timer_mode: TimerMode
+    total_questions: int
+    current_question_order: int
     started_at: datetime
     expires_at: datetime
+    question_started_at: datetime | None
+    question_expires_at: datetime | None
     server_time: datetime
     status: AttemptStatus
     questions: list[StudentQuestionResponse]
@@ -89,6 +101,16 @@ class SaveAnswerResponse(BaseModel):
     question_id: uuid.UUID
     saved: bool
     saved_at: datetime
+
+
+class AdvanceQuestionResponse(BaseModel):
+    completed: bool
+    status: AttemptStatus
+    current_question_order: int
+    question_started_at: datetime | None
+    question_expires_at: datetime | None
+    server_time: datetime
+    question: StudentQuestionResponse | None
 
 
 class SubmitAttemptResponse(BaseModel):

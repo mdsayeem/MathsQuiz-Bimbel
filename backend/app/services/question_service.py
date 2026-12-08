@@ -1,6 +1,6 @@
 ﻿import uuid
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
@@ -15,27 +15,19 @@ from app.services.quiz_service import get_owned_quiz
 
 
 def question_load_options():
-    return (
-        joinedload(Question.quiz),
-        selectinload(Question.answer_options),
-        joinedload(Question.numeric_answer),
-        selectinload(Question.accepted_text_answers),
-    )
+    return (joinedload(Question.quiz), selectinload(Question.answer_options), joinedload(Question.numeric_answer), selectinload(Question.accepted_text_answers))
 
 
 def get_owned_question(database: Session, question_id: uuid.UUID, admin: User):
-    question = database.scalar(select(Question).options(*question_load_options()).where(
-        Question.id == question_id,
-        Question.quiz.has(created_by=admin.id),
-    ))
+    question = database.scalar(select(Question).options(*question_load_options()).where(Question.id == question_id, Question.quiz.has(created_by=admin.id)))
     if question is None:
-        raise HTTPException(status_code=404, detail="Pertanyaan tidak ditemukan.")
+        raise HTTPException(404, "Pertanyaan tidak ditemukan.")
     return question
 
 
 def ensure_draft(status_value):
     if status_value != QuizStatus.DRAFT:
-        raise HTTPException(status_code=409, detail="Pertanyaan hanya dapat diubah pada kuis DRAFT.")
+        raise HTTPException(409, "Pertanyaan hanya dapat diubah pada kuis DRAFT.")
 
 
 def create_question(database: Session, quiz_id: uuid.UUID, question_data: QuestionCreate, admin: User):
@@ -43,7 +35,7 @@ def create_question(database: Session, quiz_id: uuid.UUID, question_data: Questi
     ensure_draft(quiz.status)
     count = database.scalar(select(func.count(Question.id)).where(Question.quiz_id == quiz.id)) or 0
     if count >= 100:
-        raise HTTPException(status_code=409, detail="Satu kuis maksimal memiliki 100 pertanyaan.")
+        raise HTTPException(409, "Satu kuis maksimal memiliki 100 pertanyaan.")
     question = Question(quiz_id=quiz.id, display_order=count + 1)
     apply_configuration(question, question_data)
     database.add(question)
@@ -85,20 +77,13 @@ def apply_configuration(question, data):
     question.question_type = data.question_type
     question.question_text = data.question_text.strip()
     question.marks = data.marks
+    question.time_limit_seconds = data.time_limit_seconds
     question.explanation = clean(data.explanation)
     question.image_url = str(data.image_url) if data.image_url else None
     question.image_alt_text = clean(data.image_alt_text)
     question.is_required = data.is_required
-
     for position, option in enumerate(data.options or [], 1):
-        question.answer_options.append(AnswerOption(
-            option_text=clean(option.option_text),
-            image_url=str(option.image_url) if option.image_url else None,
-            image_alt_text=clean(option.image_alt_text),
-            is_correct=option.is_correct,
-            display_order=position,
-        ))
-
+        question.answer_options.append(AnswerOption(option_text=clean(option.option_text), image_url=str(option.image_url) if option.image_url else None, image_alt_text=clean(option.image_alt_text), is_correct=option.is_correct, display_order=position))
     if data.numeric_answer:
         question.numeric_answer = QuestionNumericAnswer(correct_value=data.numeric_answer.correct_value, tolerance=data.numeric_answer.tolerance)
     for accepted in data.accepted_text_answers or []:
